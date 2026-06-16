@@ -1,0 +1,8 @@
+.greennode.json
+.agentbase/
+.env
+__pycache__/
+*.pyc
+*.pyo
+greennode-agentbase-skills-main/
+greennode-agentbase-skills-main.zip

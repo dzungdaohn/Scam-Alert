@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScamAlert AI — Kiểm tra lừa đảo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1a1f2e 0%, #16213e 100%);
+      border-bottom: 1px solid #2d3748;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .logo {
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, #f56565, #ed8936);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+    header h1 { font-size: 22px; font-weight: 700; color: #fff; }
+    header p  { font-size: 13px; color: #718096; margin-top: 2px; }
+
+    /* ── Layout ── */
+    .container { max-width: 800px; margin: 0 auto; padding: 32px 20px; }
+
+    /* ── Card ── */
+    .card {
+      background: #1a1f2e;
+      border: 1px solid #2d3748;
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 20px;
+    }
+    .card h2 { font-size: 16px; font-weight: 600; color: #a0aec0; margin-bottom: 16px; }
+
+    /* ── Tabs ── */
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+    .tab {
+      padding: 9px 18px;
+      border-radius: 8px;
+      border: 1px solid #2d3748;
+      background: transparent;
+      color: #718096;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+    .tab:hover { border-color: #4a5568; color: #a0aec0; }
+    .tab.active {
+      background: #2d3748;
+      border-color: #4299e1;
+      color: #90cdf4;
+    }
+
+    /* ── Input area ── */
+    .input-panel { display: none; }
+    .input-panel.active { display: block; }
+
+    textarea {
+      width: 100%; min-height: 140px;
+      background: #0f1117;
+      border: 1px solid #2d3748;
+      border-radius: 10px;
+      color: #e2e8f0;
+      font-size: 14px;
+      line-height: 1.6;
+      padding: 14px;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    textarea:focus { border-color: #4299e1; }
+    textarea::placeholder { color: #4a5568; }
+
+    /* ── Image drop zone ── */
+    .drop-zone {
+      border: 2px dashed #2d3748;
+      border-radius: 10px;
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: #0f1117;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: #4299e1;
+      background: #141824;
+    }
+    .drop-zone .icon { font-size: 36px; margin-bottom: 10px; }
+    .drop-zone p { color: #718096; font-size: 14px; }
+    .drop-zone p span { color: #4299e1; cursor: pointer; }
+    #file-input { display: none; }
+    #preview-img {
+      max-width: 100%; max-height: 300px;
+      border-radius: 8px; margin-top: 12px;
+      display: none; border: 1px solid #2d3748;
+    }
+
+    /* ── Examples ── */
+    .examples { margin-top: 14px; }
+    .examples p { font-size: 12px; color: #4a5568; margin-bottom: 8px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid #2d3748;
+      background: #0f1117;
+      color: #718096;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .pill:hover { border-color: #4299e1; color: #90cdf4; }
+
+    /* ── Button ── */
+    .btn-check {
+      width: 100%; margin-top: 16px;
+      padding: 14px;
+      background: linear-gradient(135deg, #e53e3e, #c53030);
+      border: none; border-radius: 10px;
+      color: #fff; font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: opacity 0.2s;
+    }
+    .btn-check:hover { opacity: 0.9; }
+    .btn-check:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── Loading ── */
+    .loading {
+      display: none; text-align: center; padding: 32px 0;
+    }
+    .loading.visible { display: block; }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid #2d3748;
+      border-top-color: #4299e1;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading p { color: #718096; font-size: 14px; }
+    .loading-steps { margin-top: 10px; }
+    .loading-step {
+      font-size: 12px; color: #4a5568;
+      padding: 3px 0; transition: color 0.3s;
+    }
+    .loading-step.active { color: #90cdf4; }
+
+    /* ── Result ── */
+    #result { display: none; }
+    #result.visible { display: block; }
+
+    .verdict-banner {
+      border-radius: 12px;
+      padding: 20px 24px;
+      display: flex; align-items: center; gap: 16px;
+      margin-bottom: 20px;
+    }
+    .verdict-banner.safe    { background: rgba(72,187,120,0.12); border: 1px solid rgba(72,187,120,0.3); }
+    .verdict-banner.suspicious { background: rgba(237,137,54,0.12); border: 1px solid rgba(237,137,54,0.3); }
+    .verdict-banner.scam    { background: rgba(245,101,101,0.12); border: 1px solid rgba(245,101,101,0.3); }
+
+    .verdict-icon { font-size: 36px; }
+    .verdict-text h3 { font-size: 20px; font-weight: 700; }
+    .verdict-text p  { font-size: 13px; color: #a0aec0; margin-top: 4px; }
+    .verdict-banner.safe       .verdict-text h3 { color: #68d391; }
+    .verdict-banner.suspicious .verdict-text h3 { color: #f6ad55; }
+    .verdict-banner.scam       .verdict-text h3 { color: #fc8181; }
+
+    /* Score bar */
+    .score-section { margin-bottom: 20px; }
+    .score-label {
+      display: flex; justify-content: space-between;
+      font-size: 13px; color: #718096; margin-bottom: 8px;
+    }
+    .score-bar {
+      height: 8px; border-radius: 4px;
+      background: #2d3748; overflow: hidden;
+    }
+    .score-fill {
+      height: 100%; border-radius: 4px;
+      transition: width 1s ease;
+    }
+    .score-fill.low    { background: linear-gradient(90deg, #68d391, #48bb78); }
+    .score-fill.medium { background: linear-gradient(90deg, #f6ad55, #ed8936); }
+    .score-fill.high   { background: linear-gradient(90deg, #fc8181, #e53e3e); }
+
+    /* Red flags */
+    .red-flags { margin-bottom: 20px; }
+    .red-flags h4 { font-size: 14px; color: #a0aec0; margin-bottom: 10px; }
+    .flag-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 14px;
+      background: rgba(245,101,101,0.08);
+      border: 1px solid rgba(245,101,101,0.2);
+      border-radius: 8px;
+      margin-bottom: 6px;
+      font-size: 14px; color: #fc8181;
+    }
+    .flag-item .dot { flex-shrink: 0; margin-top: 2px; }
+
+    /* Analysis */
+    .analysis-section { margin-bottom: 20px; }
+    .analysis-section h4 { font-size: 14px; color: #a0aec0; margin-bottom: 10px; }
+    .analysis-text {
+      font-size: 14px; color: #cbd5e0; line-height: 1.7;
+      background: #0f1117; border-radius: 8px; padding: 14px;
+      border: 1px solid #2d3748;
+    }
+
+    /* Recommendation */
+    .recommendation {
+      padding: 16px; border-radius: 10px;
+      background: rgba(66,153,225,0.1);
+      border: 1px solid rgba(66,153,225,0.25);
+    }
+    .recommendation h4 { font-size: 14px; color: #90cdf4; margin-bottom: 8px; }
+    .recommendation p  { font-size: 14px; color: #bee3f8; line-height: 1.6; }
+
+    /* Sources */
+    .sources { margin-top: 14px; }
+    .sources h4 { font-size: 12px; color: #4a5568; margin-bottom: 6px; }
+    .source-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .source-tag {
+      padding: 3px 10px; border-radius: 12px;
+      background: #1a1f2e; border: 1px solid #2d3748;
+      font-size: 11px; color: #718096;
+    }
+
+    /* Reset button */
+    .btn-reset {
+      width: 100%; margin-top: 16px;
+      padding: 11px;
+      background: transparent;
+      border: 1px solid #2d3748;
+      border-radius: 8px;
+      color: #718096; font-size: 14px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .btn-reset:hover { border-color: #4a5568; color: #a0aec0; }
+
+    /* Error */
+    .error-box {
+      background: rgba(245,101,101,0.1);
+      border: 1px solid rgba(245,101,101,0.3);
+      border-radius: 10px; padding: 16px;
+      color: #fc8181; font-size: 14px;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center; padding: 24px;
+      color: #4a5568; font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🛡️</div>
+  <div>
+    <h1>ScamAlert AI</h1>
+    <p>Kiểm tra lừa đảo thông minh — Bảo vệ gia đình bạn</p>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Input Card -->
+  <div class="card" id="input-card">
+    <h2>Nội dung cần kiểm tra</h2>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('text')">📝 Văn bản / Link / SĐT</button>
+      <button class="tab" onclick="switchTab('image')">🖼️ Ảnh chụp màn hình</button>
+    </div>
+
+    <!-- Text Tab -->
+    <div class="input-panel active" id="tab-text">
+      <textarea id="text-input"
+        placeholder="Paste tin nhắn nghi ngờ, link, số điện thoại, số tài khoản ngân hàng...&#10;&#10;Ví dụ:&#10;• Chúc mừng bạn đã trúng thưởng 50 triệu. Liên hệ 0987654321 để nhận giải&#10;• https://vietcombank-secure-login.xyz/dangnhap&#10;• 0912345678 nhắn tin đòi chuyển khoản gấp"></textarea>
+
+      <div class="examples">
+        <p>Thử nhanh:</p>
+        <div class="pills">
+          <span class="pill" onclick="fillExample('lottery')">🎁 Trúng thưởng</span>
+          <span class="pill" onclick="fillExample('police')">👮 Giả công an</span>
+          <span class="pill" onclick="fillExample('bank')">🏦 Link ngân hàng giả</span>
+          <span class="pill" onclick="fillExample('job')">💼 Việc làm online</span>
+          <span class="pill" onclick="fillExample('invest')">📈 Đầu tư tiền ảo</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Image Tab -->
+    <div class="input-panel" id="tab-image">
+      <div class="drop-zone" id="drop-zone"
+           onclick="document.getElementById('file-input').click()"
+           ondragover="event.preventDefault(); this.classList.add('dragover')"
+           ondragleave="this.classList.remove('dragover')"
+           ondrop="handleDrop(event)">
+        <div class="icon">📷</div>
+        <p>Kéo thả ảnh vào đây hoặc <span>chọn từ máy tính</span></p>
+        <p style="margin-top:6px;font-size:12px;">JPG, PNG, WEBP — tối đa 5MB</p>
+      </div>
+      <input type="file" id="file-input" accept="image/*" onchange="handleFileSelect(event)" />
+      <img id="preview-img" alt="Preview" />
+      <textarea id="image-note" placeholder="Ghi chú thêm (không bắt buộc): mô tả ngắn về ảnh này..." style="margin-top:12px;min-height:60px;"></textarea>
+    </div>
+
+    <button class="btn-check" id="btn-check" onclick="runCheck()">
+      🔍 Kiểm tra ngay
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div class="card loading" id="loading">
+    <div class="spinner"></div>
+    <p>Agent đang phân tích...</p>
+    <div class="loading-steps">
+      <div class="loading-step active" id="step-1">🔎 Đọc và trích xuất thông tin</div>
+      <div class="loading-step" id="step-2">🌐 Kiểm tra nguồn dữ liệu</div>
+      <div class="loading-step" id="step-3">📊 Tổng hợp kết quả</div>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div id="result">
+
+    <div class="card">
+      <div id="verdict-banner" class="verdict-banner">
+        <div class="verdict-icon" id="verdict-icon"></div>
+        <div class="verdict-text">
+          <h3 id="verdict-text"></h3>
+          <p id="verdict-sub"></p>
+        </div>
+      </div>
+
+      <div class="score-section">
+        <div class="score-label">
+          <span>Mức độ rủi ro</span>
+          <span id="score-value">0/100</span>
+        </div>
+        <div class="score-bar">
+          <div class="score-fill" id="score-fill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="red-flags" id="red-flags-section"></div>
+
+      <div class="analysis-section">
+        <h4>🔬 Phân tích chi tiết</h4>
+        <div class="analysis-text" id="analysis-text"></div>
+      </div>
+
+      <div class="recommendation">
+        <h4>✅ Khuyến nghị hành động</h4>
+        <p id="recommendation-text"></p>
+      </div>
+
+      <div class="sources">
+        <h4>Nguồn đã kiểm tra</h4>
+        <div class="source-tags" id="source-tags"></div>
+      </div>
+    </div>
+
+    <button class="btn-reset" onclick="resetUI()">← Kiểm tra nội dung khác</button>
+  </div>
+
+</div>
+
+<footer>ScamAlert AI — Bảo vệ người thân khỏi lừa đảo · Powered by Claude</footer>
+
+<script>
+  const API_BASE = ""; // same origin, hoặc đổi thành http://localhost:8000
+
+  let selectedFile = null;
+  let currentTab = "text";
+
+  // ── Tab switching ──
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".input-panel").forEach(p => p.classList.remove("active"));
+    event.currentTarget.classList.add("active");
+    document.getElementById("tab-" + tab).classList.add("active");
+  }
+
+  // ── Example content ──
+  const examples = {
+    lottery: `Chúc mừng! Bạn đã được chọn trúng giải đặc biệt 500.000.000 VNĐ từ chương trình tri ân khách hàng của Vietcombank. Vui lòng liên hệ ngay hotline 0912.345.678 và chuyển khoản phí xử lý hồ sơ 2.000.000 VNĐ vào STK 19036789012345 (MB Bank - Nguyen Van A) để nhận giải thưởng trong 24h.`,
+    police: `Tôi là Thượng tá Nguyễn Văn Minh - Cục Cảnh sát điều tra tội phạm. Tài khoản ngân hàng của bạn có liên quan đến đường dây rửa tiền quốc tế. Bạn cần chuyển toàn bộ tiền trong tài khoản vào STK tạm giữ của cơ quan trong vòng 2 tiếng, nếu không sẽ bị bắt giam. Gọi ngay: 0987.123.456`,
+    bank: `https://vietcombank-secure-vn.xyz/dang-nhap-tai-khoan?ref=sms&token=abc123`,
+    job: `TUYỂN GẤP: Làm việc tại nhà, nhấn like/share mạng xã hội, thu nhập 500k-2tr/ngày không cần kinh nghiệm. Làm 2-3 giờ/ngày. Ứng tuyển qua Zalo: 0934567890. Hoa hồng trả ngay sau mỗi nhiệm vụ.`,
+    invest: `Cơ hội đầu tư VÀNG - Sàn FX VietPro. Lợi nhuận đảm bảo 15-20%/tháng. Đã có 50,000 nhà đầu tư VN tham gia. Nạp tối thiểu 5 triệu, rút lợi nhuận bất cứ lúc nào. Đăng ký: https://vietpro-fx.com/register?ref=zalo`
+  };
+
+  function fillExample(key) {
+    document.getElementById("text-input").value = examples[key];
+  }
+
+  // ── Image handling ──
+  function handleFileSelect(event) {
+    const file = event.target.files[0];
+    if (file) setFile(file);
+  }
+
+  function handleDrop(event) {
+    event.preventDefault();
+    document.getElementById("drop-zone").classList.remove("dragover");
+    const file = event.dataTransfer.files[0];
+    if (file && file.type.startsWith("image/")) setFile(file);
+  }
+
+  function setFile(file) {
+    selectedFile = file;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = document.getElementById("preview-img");
+      img.src = e.target.result;
+      img.style.display = "block";
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ── Loading animation ──
+  let stepInterval = null;
+  function startLoadingSteps() {
+    let step = 1;
+    document.querySelectorAll(".loading-step").forEach(s => s.classList.remove("active"));
+    document.getElementById("step-1").classList.add("active");
+    stepInterval = setInterval(() => {
+      step++;
+      if (step <= 3) {
+        document.getElementById(`step-${step - 1}`).classList.remove("active");
+        document.getElementById(`step-${step}`).classList.add("active");
+      }
+    }, 3000);
+  }
+  function stopLoadingSteps() {
+    if (stepInterval) clearInterval(stepInterval);
+  }
+
+  // ── Main check ──
+  async function runCheck() {
+    const btn = document.getElementById("btn-check");
+
+    if (currentTab === "text") {
+      const text = document.getElementById("text-input").value.trim();
+      if (!text) { alert("Vui lòng nhập nội dung cần kiểm tra."); return; }
+      await submitText(text, btn);
+    } else {
+      if (!selectedFile) { alert("Vui lòng chọn ảnh cần kiểm tra."); return; }
+      await submitImage(selectedFile, btn);
+    }
+  }
+
+  async function submitText(text, btn) {
+    showLoading(btn);
+    try {
+      const fd = new FormData();
+      fd.append("text", text);
+      const resp = await fetch(`${API_BASE}/analyze/text`, { method: "POST", body: fd });
+      const data = await resp.json();
+      showResult(data);
+    } catch (e) {
+      showError("Không thể kết nối đến server. Hãy đảm bảo backend đang chạy (python server.py).");
+    } finally {
+      hideLoading(btn);
+    }
+  }
+
+  async function submitImage(file, btn) {
+    showLoading(btn);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const note = document.getElementById("image-note").value.trim();
+      if (note) fd.append("note", note);
+      const resp = await fetch(`${API_BASE}/analyze/image`, { method: "POST", body: fd });
+      const data = await resp.json();
+      showResult(data);
+    } catch (e) {
+      showError("Không thể kết nối đến server. Hãy đảm bảo backend đang chạy (python server.py).");
+    } finally {
+      hideLoading(btn);
+    }
+  }
+
+  // ── UI helpers ──
+  function showLoading(btn) {
+    btn.disabled = true;
+    document.getElementById("loading").classList.add("visible");
+    document.getElementById("result").classList.remove("visible");
+    document.getElementById("result").style.display = "none";
+    startLoadingSteps();
+  }
+
+  function hideLoading(btn) {
+    btn.disabled = false;
+    document.getElementById("loading").classList.remove("visible");
+    stopLoadingSteps();
+  }
+
+  function showError(msg) {
+    const r = document.getElementById("result");
+    r.style.display = "block";
+    r.classList.add("visible");
+    r.innerHTML = `<div class="error-box">❌ ${msg}</div>
+      <button class="btn-reset" onclick="resetUI()">← Thử lại</button>`;
+  }
+
+  function showResult(data) {
+    if (data.error && !data.risk_score) {
+      showError(data.error);
+      return;
+    }
+
+    const score = data.risk_score || 0;
+    const verdict = (data.verdict || "SUSPICIOUS").toUpperCase();
+
+    // Verdict banner
+    let bannerClass, icon, verdictText, sub;
+    if (verdict === "SAFE" || score <= 25) {
+      bannerClass = "safe"; icon = "✅";
+      verdictText = data.verdict_vi || "An toàn";
+      sub = `Điểm rủi ro: ${score}/100 — Không phát hiện dấu hiệu lừa đảo`;
+    } else if (verdict === "SCAM" || score >= 61) {
+      bannerClass = "scam"; icon = "🚨";
+      verdictText = data.verdict_vi || "LỪA ĐẢO";
+      sub = `Điểm rủi ro: ${score}/100 — Nhiều khả năng đây là lừa đảo`;
+    } else {
+      bannerClass = "suspicious"; icon = "⚠️";
+      verdictText = data.verdict_vi || "Đáng ngờ";
+      sub = `Điểm rủi ro: ${score}/100 — Cần thận trọng`;
+    }
+
+    document.getElementById("verdict-banner").className = `verdict-banner ${bannerClass}`;
+    document.getElementById("verdict-icon").textContent = icon;
+    document.getElementById("verdict-text").textContent = verdictText;
+    document.getElementById("verdict-sub").textContent = sub;
+
+    // Score bar
+    const fillClass = score <= 25 ? "low" : score <= 60 ? "medium" : "high";
+    document.getElementById("score-value").textContent = `${score}/100`;
+    const fill = document.getElementById("score-fill");
+    fill.className = `score-fill ${fillClass}`;
+    setTimeout(() => { fill.style.width = `${score}%`; }, 100);
+
+    // Red flags
+    const flagSection = document.getElementById("red-flags-section");
+    const flags = data.red_flags || [];
+    if (flags.length > 0) {
+      flagSection.innerHTML = `<h4>🚩 Dấu hiệu cảnh báo (${flags.length})</h4>` +
+        flags.map(f => `<div class="flag-item"><span class="dot">•</span><span>${f}</span></div>`).join("");
+    } else {
+      flagSection.innerHTML = `<h4>🚩 Dấu hiệu cảnh báo</h4><p style="color:#4a5568;font-size:14px;">Không phát hiện dấu hiệu đáng ngờ nào.</p>`;
+    }
+
+    // Analysis
+    document.getElementById("analysis-text").textContent = data.analysis || "Không có phân tích.";
+
+    // Recommendation
+    document.getElementById("recommendation-text").textContent = data.recommendation || "Hãy thận trọng với thông tin này.";
+
+    // Sources
+    const sources = data.sources_checked || [];
+    document.getElementById("source-tags").innerHTML =
+      sources.length > 0
+        ? sources.map(s => `<span class="source-tag">${s}</span>`).join("")
+        : `<span class="source-tag">Claude AI analysis</span>`;
+
+    // Show result
+    const r = document.getElementById("result");
+    r.style.display = "block";
+    setTimeout(() => r.classList.add("visible"), 10);
+    r.scrollIntoView({ behavior: "smooth" });
+  }
+
+  function resetUI() {
+    document.getElementById("result").style.display = "none";
+    document.getElementById("result").classList.remove("visible");
+    document.getElementById("text-input").value = "";
+    document.getElementById("image-note").value = "";
+    document.getElementById("preview-img").style.display = "none";
+    selectedFile = null;
+    document.getElementById("file-input").value = "";
+    document.getElementById("input-card").scrollIntoView({ behavior: "smooth" });
+  }
+</script>
+</body>
+</html>
